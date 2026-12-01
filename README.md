@@ -36,7 +36,7 @@ port on its Tailscale VPN address. No public IP, no port forwarding, no VPS.
                                      │  USB host ◀─ CDC-ECM ──┐    │
                                      └───────┼────────────────┼────┘
                                              │                │
-                                      Tailscale (UDP)    ZTE MF831
+                                      Tailscale (TCP)    ZTE MF831
                                              │            LTE stick
                                              ▼
                                      ┌────────────────┐
