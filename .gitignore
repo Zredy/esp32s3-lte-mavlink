@@ -1,0 +1,15 @@
+# ESP-IDF build output
+build/
+managed_components/
+
+# Local configuration and credentials (NEVER commit)
+sdkconfig
+sdkconfig.old
+sdkconfig.credentials
+
+# IDE and OS noise
+.vscode/
+.clangd
+.DS_Store
+Thumbs.db
+*.log

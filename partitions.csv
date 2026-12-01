@@ -1,0 +1,6 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+# 2 MB app partition: MicroLink + WireGuard + lwIP + mbedTLS + the bridge
+# fit comfortably; the 4 MB flash setting still applies.
+nvs,      data, nvs,     0x9000,  0x6000,
+phy_init, data, phy,     0xf000,  0x1000,
+factory,  app,  factory, 0x10000, 2M,

@@ -1,0 +1,24 @@
+dependencies:
+  espressif/cjson:
+    version: ^1.7.19
+  fugo101/wireguard_lwip:
+    version: ^1.0.4
+  idf:
+    version: '>=6.0,<7.0'
+description: 'Tailscale-protocol network stack for ESP32 (FuGo fork of CamM2325/microlink,
+  ESP-IDF 6.x only): ts2021 control plane, WireGuard data plane, DISCO/STUN, DERP
+  relay, optional 4G cellular with WiFi failover.'
+issues: https://github.com/fugo101/microlink/issues
+license: MIT
+repository: git://github.com/fugo101/microlink.git
+repository_info:
+  commit_sha: 8c587f435c153e7efea6483251e1dee13bba8924
+  path: components/microlink
+tags:
+- tailscale
+- wireguard
+- vpn
+- networking
+- cellular
+url: https://github.com/fugo101/microlink
+version: 3.2.2
