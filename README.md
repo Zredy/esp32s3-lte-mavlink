@@ -5,6 +5,12 @@ telemetry link for QGroundControl, reachable from anywhere through Tailscale.
 The flight controller talks MAVLink over a UART; the ESP bridges it to a TCP
 port on its Tailscale VPN address. No public IP, no port forwarding, no VPS.
 
+**Why this exists.** I wanted a usable LTE telemetry link from cheap parts — an
+ESP32-S3 and a second-hand LTE USB stick — for around €10 for the whole link.
+Serial LTE modules are easier to use, but they cap throughput well below the
+S3's USB OTG host. That extra headroom is why a camera feed is on the roadmap
+(not implemented); for real H.264 video, an ESP32-P4 is the right next step.
+
 > **Telemetry only.** This is not a control link. Keep the RC link primary.
 > LTE latency and jitter make this unsuitable for manual flight or arming.
 > Only use case would be autonomous missions where realtime controls are not **mandatory** but only a **safety reason**
