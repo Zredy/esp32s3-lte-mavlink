@@ -2,6 +2,9 @@
 build/
 managed_components/
 
+# Local pre-edit backups (see AGENTS.md)
+backups/
+
 # Local configuration and credentials (NEVER commit)
 sdkconfig
 sdkconfig.old
