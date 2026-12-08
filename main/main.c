@@ -485,6 +485,7 @@ static void apply_static_fallback(void)
     esp_err_t err = esp_netif_set_ip_info(s_netif, &ip);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "static IP failed: %s", esp_err_to_name(err));
+        status_led_set(STATUS_LED_ERROR);
         return;
     }
 

@@ -115,6 +115,7 @@ autopilot port.
 | `espressif/usb` | 1.6.1 | USB Host Library (ESP-IDF >= 6.0) |
 | `espressif/cjson` | 1.7.19~2 | JSON for the Tailscale control plane |
 | `espressif/cmake_utilities` | 1.4.1 | Build helpers |
+| `espressif/led_strip` | 3.0.3 | WS2812 status LED (RMT backend) |
 | lwIP, mbedTLS, FreeRTOS | bundled with ESP-IDF | TCP/IP, TLS/crypto, RTOS |
 
 No MAVLink library is used: the bridge is a transparent byte stream between
@@ -245,6 +246,33 @@ Add a **TCP** comm link:
 QGC keeps **one telemetry link per vehicle system ID**. If the Pixhawk is also
 connected over USB, QGC may stay on the USB link and ignore the ESP link;
 disconnect the USB/other link first.
+
+## Status LED
+
+The onboard RGB LED (WS2812 on **GPIO48** on the ESP32-S3-DevKitC-1) shows how
+far the link has got, so you can diagnose it without a PC:
+
+| LED | Meaning |
+|---|---|
+| White pulse | Booting |
+| Yellow blink | Waiting for the LTE modem (`19d2:1405`) |
+| Amber pulse | Modem attached, waiting for DHCP / time sync |
+| Purple pulse | Connecting to Tailscale |
+| Green solid | Tailscale up, no GCS connected |
+| Blue blink | QGroundControl connected, no heartbeat yet |
+| Blue solid | Autopilot heartbeats flowing |
+| Red fast blink | Fault (Tailscale auth/error, or static IP failed) |
+
+Settings are in `main/app_config.h`:
+
+```c
+#define APP_STATUS_LED_ENABLE     1    /* 0 turns the LED off completely */
+#define APP_STATUS_LED_GPIO       48   /* data pin; change for other boards */
+#define APP_STATUS_LED_BRIGHTNESS 32   /* 0-255 */
+```
+
+The LED is optional: with `APP_STATUS_LED_ENABLE 0`, or if the LED fails to
+initialize, the firmware runs exactly the same without it.
 
 ## How it works
 

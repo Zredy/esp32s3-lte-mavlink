@@ -211,6 +211,8 @@ test was skipped because no board was available, say so.
 │   ├── modem_modeswitch.c  USB host client, ZeroCD SCSI eject 1225 -> 1405
 │   ├── tailscale_link.c    MicroLink lifecycle, state monitor, VPN IP helpers
 │   ├── mavlink_bridge.c    TCP 5760 <-> UART1 transparent bridge
+│   ├── status_led.c        WS2812 status LED: state engine, renderer (optional)
+│   ├── status_led.h        status LED state enum and API
 │   ├── modem_modeswitch.h  start interface for the mode switch
 │   ├── tailscale_link.h    start/status/IP interface
 │   └── mavlink_bridge.h    bridge start interface
@@ -231,6 +233,9 @@ test was skipped because no board was available, say so.
 | Boot order, DHCP/static fallback, SNTP | `main/main.c` |
 | Tailscale/MicroLink setup, log levels, status | `main/tailscale_link.c` |
 | TCP listener, UART setup, bridge buffering/timeouts | `main/mavlink_bridge.c` |
+| Status LED enable, GPIO, brightness | `main/app_config.h` |
+| Status LED colors, patterns, state table | `main/status_led.c` |
+| Which event sets which LED state | `main/main.c`, `main/tailscale_link.c`, `main/mavlink_bridge.c` (call `status_led_set()` only) |
 | Component dependencies or required ESP-IDF libraries | `main/CMakeLists.txt`, `main/idf_component.yml` |
 | PSRAM/flash/partition/lwIP/TLS defaults | `sdkconfig.defaults`, `partitions.csv` |
 | User-facing setup, wiring, troubleshooting | `README.md` |
@@ -260,6 +265,9 @@ anything in the same area.
 - **Secrets stay out of tracked files.** `sdkconfig` holds the auth key;
   `sdkconfig.defaults` holds only defaults. The device keeps a machine key in
   NVS after first registration.
+- **Status LED is optional and fail-open.** Change LED state only through
+  `status_led_set()`. Never block on the LED or call the RMT driver from the
+  bridge or Tailscale path. `APP_STATUS_LED_ENABLE 0` must keep building.
 - **App partition is 2 MB.** `partitions.csv` and the flash-size setting in
   `sdkconfig.defaults` are tuned for this image. Re-check size after adding
   TLS, HTTP, or video code.
@@ -301,7 +309,7 @@ PSRAM must match the module: `sdkconfig.defaults` assumes N16R2 (2 MB quad at
 `CONFIG_SPIRAM_SPEED_80M=y`. Wrong settings cause a boot loop
 (`PSRAM ID read error`).
 
-Expected build size is roughly 843 KB for `esp_lte_bench.bin` with about 60%
+Expected build size is roughly 870 KB for `esp_lte_bench.bin` with about 59%
 free in the 2 MB app partition.
 
 ## Verification
@@ -332,6 +340,9 @@ Bench checks:
 7. Power-cycle the board: the link returns in about 30 s.
 8. Heap and PSRAM figures after the test are in the same range as before the
    change.
+9. Status LED: white → yellow → amber → purple → green at boot; blue blink on
+   QGC connect, blue solid on heartbeat, green on disconnect; red fast blink on
+   a Tailscale auth failure. `APP_STATUS_LED_ENABLE 0` leaves the LED dark.
 
 Known benign behavior:
 
