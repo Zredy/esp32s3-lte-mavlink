@@ -121,7 +121,7 @@ patches and rebuild; do not assume upstream matches the vendored copy.
 
 ### 6. Bind the listener only to the VPN address
 
-TCP `5760` must stay bound to the Tailscale VPN IP. Never change it to
+The TCP listener (`5760`) and the UDP socket (`14550`) must stay bound to the Tailscale VPN IP. Never change either to
 `0.0.0.0`, the LTE-facing `192.168.0.x` address, or a port-forwarded public
 address. Tailscale ACLs are the access-control boundary.
 
@@ -210,7 +210,13 @@ test was skipped because no board was available, say so.
 │   ├── main.c              app_main: boot order, ECM netif, DHCP/static, SNTP
 │   ├── modem_modeswitch.c  USB host client, ZeroCD SCSI eject 1225 -> 1405
 │   ├── tailscale_link.c    MicroLink lifecycle, state monitor, VPN IP helpers
-│   ├── mavlink_bridge.c    TCP 5760 <-> UART1 transparent bridge
+│   ├── mavlink_bridge.c    UART1 setup; TCP 5760 bridge (default transport)
+│   ├── mavlink_udp.c       UDP 14550 bridge (only when selected)
+│   ├── mavlink_udp.h       UDP backend entry point
+│   ├── mavlink_udp_logic.c pure UDP flush and peer rules (host-testable)
+│   ├── mavlink_udp_logic.h UDP rule API
+│   ├── mavlink_stats.c     pure MAVLink frame and heartbeat counter (shared)
+│   ├── mavlink_stats.h     frame counter API
 │   ├── status_led.c        WS2812 status LED: state engine, renderer (optional)
 │   ├── status_led.h        status LED API
 │   ├── status_led_logic.c  pure LED state model (host-testable, no ESP-IDF)
@@ -235,6 +241,9 @@ test was skipped because no board was available, say so.
 | Boot order, DHCP/static fallback, SNTP | `main/main.c` |
 | Tailscale/MicroLink setup, log levels, status | `main/tailscale_link.c` |
 | TCP listener, UART setup, bridge buffering/timeouts | `main/mavlink_bridge.c` |
+| Transport choice (TCP or UDP), UDP port | `main/app_config.h` |
+| UDP socket, peer learning, datagram flushing | `main/mavlink_udp.c` (timing rules in `main/mavlink_udp_logic.c`) |
+| MAVLink frame or heartbeat counting | `main/mavlink_stats.c` |
 | Status LED enable, GPIO, brightness | `main/app_config.h` |
 | Status LED colors, patterns, state table | `main/status_led.c` |
 | Which event sets which LED state | `main/main.c`, `main/tailscale_link.c`, `main/mavlink_bridge.c` (call `status_led_set()` only) |
@@ -248,12 +257,13 @@ test was skipped because no board was available, say so.
 These are facts about the current, tested design. Verify them before changing
 anything in the same area.
 
-- **VPN-only listener.** The TCP socket binds to the Tailscale VPN IP, never
+- **Transport is exclusive.** Exactly one of TCP or UDP is compiled in, chosen by `APP_MAVLINK_TRANSPORT`. TCP is the default; the final committed configuration must be TCP unless the owner says otherwise.
+- **VPN-only listener.** The TCP socket and the UDP socket bind to the Tailscale VPN IP, never
   `0.0.0.0` and never the LTE-facing `192.168.0.x` address. Binding wider
   would expose MAVLink to the carrier network.
-- **One client.** `MAX_CLIENTS` is 1 and the bridge serves one socket at a
+- **One client or peer.** TCP: `MAX_CLIENTS` is 1 and the bridge serves one socket at a
   time. QGC is the expected client.
-- **Transparent bytes.** The bridge forwards data unchanged. `mavlink_scan()`
+- **Transparent bytes.** The bridge forwards data unchanged. `mavlink_scan()` in `mavlink_stats.c`
   only counts frames/heartbeats by walking frame headers; it does not validate
   CRCs and must never alter payloads.
 - **UART defaults.** UART1, GPIO17 TX, GPIO18 RX, `57600 8N1`, 3-wire.

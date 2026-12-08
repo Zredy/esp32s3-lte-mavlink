@@ -23,7 +23,7 @@ S3's USB OTG host. That extra headroom is why a camera feed is on the roadmap
 - SNTP time sync (required by TLS and WireGuard handshakes).
 - **Tailscale** on the ESP via [MicroLink](https://github.com/fugo101/microlink)
   (ts2021, WireGuard, DISCO/STUN, DERP), no WiFi required.
-- TCP listener on the VPN IP only: `100.x.y.z:5760`.
+- TCP (default) or UDP listener on the VPN IP only: `100.x.y.z:5760` or `:14550`.
 - Transparent Pixhawk ↔ TCP bridge (no MAVLink parsing).
 - Non-blocking TCP with backpressure dropping; dead-client reaping; automatic
   listener rebind when Tailscale reconnects.
@@ -188,7 +188,9 @@ and peer count, but this project assumes PSRAM for headroom.
 | `APP_MAVLINK_TX_GPIO` / `RX_GPIO` | `17` / `18` | UART pins |
 | `APP_MAVLINK_BAUD` | `57600` | Must match the autopilot port |
 | `APP_MAVLINK_FLOW_CTRL` | `0` | 0 = 3-wire; 1 = RTS/CTS |
-| `APP_MAVLINK_TCP_PORT` | `5760` | GCS listener port |
+| `APP_MAVLINK_TCP_PORT` | `5760` | GCS listener port (TCP) |
+| `APP_MAVLINK_TRANSPORT` | `APP_TRANSPORT_TCP` | `APP_TRANSPORT_TCP` (default) or `APP_TRANSPORT_UDP` |
+| `APP_MAVLINK_UDP_PORT` | `14550` | GCS port when UDP is selected |
 | `APP_ENABLE_NET_TESTS` | `0` | Stage-1 DNS/TCP/HTTP diagnostics |
 
 ### Tailscale credentials
@@ -237,11 +239,21 @@ BRD_SER2_RTSCTS  = 0
 
 ### QGroundControl
 
-Add a **TCP** comm link:
+Add a **TCP** comm link (the default transport):
 
 - Host: the ESP's tailnet address (`100.x.y.z`, shown in the serial log and the
   Tailscale admin console)
 - Port: `5760`
+
+To use UDP instead, set `APP_MAVLINK_TRANSPORT` to `APP_TRANSPORT_UDP` in
+`main/app_config.h`, rebuild, and add a **UDP** comm link:
+
+- Local port: `14550`
+- Remote host: the ESP's tailnet address, port `14550`
+
+Only one transport is active at a time. UDP has no connection setup, so the ESP
+replies to whichever QGC sent the most recent datagram, and drops it after 15 s
+of silence.
 
 QGC keeps **one telemetry link per vehicle system ID**. If the Pixhawk is also
 connected over USB, QGC may stay on the USB link and ignore the ESP link;
@@ -332,7 +344,8 @@ equal `tcp->uart` and `uart->tcp`.
 - **No video.** The ESP32-S3 has no H.264 encoder and its USB host is
   Full-Speed; this project is telemetry only. For video, an ESP32-P4 (HS USB +
   MIPI-CSI + hardware H.264) is the right platform.
-- **TCP only.** A UDP mode is not implemented.
+- **One transport at a time.** TCP (default, reliable) or UDP (lower latency,
+  no retransmission stalls); UDP is not yet verified on hardware.
 - **One GCS client** at a time.
 - **Telemetry, not control.** Do not arm or fly over LTE.
 - Tested with the ZTE MF831; other ZTE sticks may use a different switch
@@ -345,7 +358,7 @@ equal `tcp->uart` and `uart->tcp`.
 - Traffic is encrypted by Tailscale (WireGuard); the listener binds only to the
   VPN IP, never the LTE-facing `192.168.0.x` interface.
 - No credentials are stored in this repository. `sdkconfig` is ignored.
-- Do not expose port 5760 outside the tailnet. Use Tailscale ACLs to limit which
+- Do not expose port 5760 (TCP) or 14550 (UDP) outside the tailnet. Use Tailscale ACLs to limit which
   devices may reach the drone.
 - Revoke the auth key after the node registers; the machine key keeps it
   online.
