@@ -107,6 +107,62 @@ git grep --cached -n -E 'tskey-|BEGIN .*PRIVATE KEY|C:\\Users\\|([0-9A-Fa-f]{2}:
 If a secret was committed, treat it as leaked: remove it, rotate/revoke it,
 and tell the owner. Deleting the commit or file is not enough.
 
+### 5. Treat vendored components as upstream code
+
+`components/microlink` and `components/iot_usbh_ecm` are pinned copies of
+third-party components with two documented local patches. Keep any further
+change minimal, comment it with the reason, and record it in the
+**Vendored components** section below. When updating a component, re-apply the
+patches and rebuild; do not assume upstream matches the vendored copy.
+
+### 6. Bind the listener only to the VPN address
+
+TCP `5760` must stay bound to the Tailscale VPN IP. Never change it to
+`0.0.0.0`, the LTE-facing `192.168.0.x` address, or a port-forwarded public
+address. Tailscale ACLs are the access-control boundary.
+
+### 7. Pin versions and update deliberately
+
+Keep ESP-IDF and component versions pinned in `main/idf_component.yml`,
+`dependencies.lock`, and `sdkconfig.defaults`. Treat a version bump as a code
+change: update the lockfile, rebuild, and re-run the bench checks. Do not
+silently accept a newer component inside a feature commit.
+
+### 8. Do not push without approval
+
+Commit locally, show the owner the diff/stat, and wait for explicit approval
+before `git push`. This repository is public; a pushed secret or private
+detail cannot be un-published safely.
+
+### 9. Keep documentation in sync
+
+When behavior, wiring, configuration, dependencies, or verification steps
+change, update `README.md` and this file in the same commit. A change that
+makes the documentation wrong is incomplete.
+
+### 10. Keep the repository lean
+
+Never commit `build/`, `managed_components/`, `backups/`, firmware binaries,
+logs, `sdkconfig`, or editor state. They are gitignored for a reason. Add a
+new artifact to `.gitignore` before producing it, not after.
+
+### 11. Keep logs free of private data
+
+Log lifecycle events and counters, not payloads or identifiers. Do not log
+auth keys, tailnet/public IPs, MAC addresses, SIM IDs, or full MAVLink
+payloads. Serial logs are often pasted into issues and bug reports.
+
+### 12. Keep the Apache-2.0 header
+
+New `.c` and `.h` files start with `SPDX-License-Identifier: Apache-2.0`.
+Keep the existing copyright and attribution notices in vendored components.
+
+### 13. Back "tested" claims with hardware evidence
+
+Distinguish host/build verification from on-device verification. Do not claim
+a bench test passed without the serial log or a specific observation. If a
+test was skipped because no board was available, say so.
+
 ## Boot and data flow
 
 `app_main()` in `main/main.c` runs this sequence:
