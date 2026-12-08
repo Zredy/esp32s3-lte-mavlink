@@ -55,6 +55,7 @@
 #include "app_config.h"
 #include "mavlink_bridge.h"
 #include "modem_modeswitch.h"
+#include "status_led.h"
 #include "tailscale_link.h"
 
 /* USER CONFIG: see main/app_config.h */
@@ -496,6 +497,8 @@ static void apply_static_fallback(void)
 
 void app_main(void)
 {
+    (void)status_led_init(); /* optional, fail-open */
+
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());

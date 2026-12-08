@@ -48,5 +48,10 @@
 /* ---- TCP listener on the Tailscale VPN IP --------------------------------- */
 #define APP_MAVLINK_TCP_PORT  5760
 
+/* ---- Onboard status LED (WS2812 / addressable, single data pin) ---------- */
+#define APP_STATUS_LED_ENABLE     1
+#define APP_STATUS_LED_GPIO       48
+#define APP_STATUS_LED_BRIGHTNESS 32   /* 0-255; raise if too dim */
+
 /* ---- Stage-1 diagnostics (DNS/TCP/HTTP probes). Leave 0 for normal use. --- */
 #define APP_ENABLE_NET_TESTS  0

@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "modem_modeswitch.c" "tailscale_link.c" "mavlink_bridge.c"
+    SRCS "main.c" "modem_modeswitch.c" "tailscale_link.c" "mavlink_bridge.c" "status_led.c"
     INCLUDE_DIRS "."
     REQUIRES
         esp_netif
@@ -12,4 +12,5 @@ idf_component_register(
         iot_usbh_cdc
         iot_usbh_ecm
         microlink
+        led_strip
 )

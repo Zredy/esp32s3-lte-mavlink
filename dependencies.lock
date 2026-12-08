@@ -59,6 +59,16 @@ dependencies:
     - esp32s31
     - esp32p4
     version: 3.1.1
+  espressif/led_strip:
+    component_hash: 28621486f77229aaf81c71f5e15d6fbf36c2949cf11094e07090593e659e7639
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 3.0.3
   espressif/usb:
     component_hash: 5bcbf1bde509faef0750bbae5595b38e91cbbbd9aa0e3d308be64f9279b78aa0
     dependencies:
@@ -95,8 +105,9 @@ direct_dependencies:
 - espressif/cmake_utilities
 - espressif/iot_eth
 - espressif/iot_usbh_cdc
+- espressif/led_strip
 - fugo101/wireguard_lwip
 - idf
-manifest_hash: baac22fd0bea68bc7b97f374c288624c46c2088b687848da774a2640214f4837
+manifest_hash: 79f3036af218d8a1e14f54d59c7d47dab13b9b9205cb8d643b0b4d17cd4393cd
 target: esp32s3
 version: 3.0.0
