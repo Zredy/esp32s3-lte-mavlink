@@ -16,6 +16,10 @@ to a Pixhawk/Cube TELEM port. QGroundControl connects to `<vpn-ip>:5760`.
 There is no MAVLink library and no packet rewriting: bytes are forwarded
 unchanged. This is a telemetry link only; the RC link remains primary.
 
+Use at your own risk. The telemetry-only note is guidance, not a technical
+restriction; anyone can modify the firmware to bypass it. The software is
+provided "as is", without warranty or liability; see `LICENSE`.
+
 - Repository: <https://github.com/Zredy/esp32s3-lte-mavlink> (public)
 - License: Apache-2.0
 - Framework: ESP-IDF 6.1.x, target `esp32s3`
