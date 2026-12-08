@@ -86,13 +86,16 @@ static void on_iot_eth_event(void *arg, esp_event_base_t base, int32_t id, void 
     switch (id) {
     case IOT_ETH_EVENT_START:
         ESP_LOGI(TAG, "ECM driver started, waiting for device");
+        status_led_set(STATUS_LED_MODEM_WAIT);
         break;
     case IOT_ETH_EVENT_CONNECTED:
         ESP_LOGI(TAG, "ECM device attached, link up");
+        status_led_set(STATUS_LED_NET_WAIT);
         break;
     case IOT_ETH_EVENT_DISCONNECTED:
         ESP_LOGW(TAG, "ECM device detached, link down");
         xEventGroupClearBits(s_events, GOT_IP_BIT);
+        status_led_set(STATUS_LED_MODEM_WAIT);
         break;
     case IOT_ETH_EVENT_STOP:
         ESP_LOGW(TAG, "ECM driver stopped");
@@ -114,6 +117,9 @@ static void on_got_ip(void *arg, esp_event_base_t base, int32_t id, void *data)
                  IP2STR(&ev->ip_info.netmask),
                  IP2STR(&ev->ip_info.gw));
         xEventGroupSetBits(s_events, GOT_IP_BIT);
+        if (tailscale_link_is_up()) {
+            status_led_set(STATUS_LED_TS_UP);
+        }
     }
 }
 
@@ -536,6 +542,7 @@ void app_main(void)
      * the host sends the SCSI "eject" that usb_modeswitch normally sends.
      * This client does that in firmware, before the ECM driver can bind.
      */
+    status_led_set(STATUS_LED_MODEM_WAIT);
     ESP_ERROR_CHECK(modem_modeswitch_start());
 
     ESP_ERROR_CHECK(start_modem_netif());
@@ -586,6 +593,7 @@ void app_main(void)
      * DHCP and time sync, because MicroLink's control-plane/DERP sockets need
      * a working default route and valid certificates.
      */
+    status_led_set(STATUS_LED_TS_CONNECTING);
     ESP_ERROR_CHECK(tailscale_link_start());
 
     /* Stage 2B: inbound TCP 5760 on the VPN IP (echo for now). */

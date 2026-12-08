@@ -24,6 +24,7 @@
 #include "esp_log.h"
 
 #include "microlink.h"
+#include "status_led.h"
 #include "tailscale_link.h"
 
 static const char *TAG = "tailscale";
@@ -57,6 +58,23 @@ static const char *state_name(microlink_state_t state)
 static void on_state_change(microlink_t *ml, microlink_state_t state, void *user_data)
 {
     (void)user_data;
+
+    switch (state) {
+    case ML_STATE_CONNECTED:
+        status_led_set(STATUS_LED_TS_UP);
+        break;
+    case ML_STATE_CONNECTING:
+    case ML_STATE_REGISTERING:
+    case ML_STATE_RECONNECTING:
+        status_led_set(STATUS_LED_TS_CONNECTING);
+        break;
+    case ML_STATE_AUTH_FAILED:
+    case ML_STATE_ERROR:
+        status_led_set(STATUS_LED_ERROR);
+        break;
+    default:
+        break;
+    }
 
     if (state == ML_STATE_CONNECTED) {
         /* Connection is up: silence the periodic coordinator/STUN chatter. */
