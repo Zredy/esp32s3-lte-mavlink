@@ -48,6 +48,12 @@
 /* ---- TCP listener on the Tailscale VPN IP --------------------------------- */
 #define APP_MAVLINK_TCP_PORT  5760
 
+/* ---- MAVLink transport to QGroundControl (choose one) --------------------- */
+#define APP_TRANSPORT_TCP     0   /* reliable, default */
+#define APP_TRANSPORT_UDP     1   /* lower latency, no retransmit stalls */
+#define APP_MAVLINK_TRANSPORT APP_TRANSPORT_TCP
+#define APP_MAVLINK_UDP_PORT  14550
+
 /* ---- Onboard status LED (WS2812 / addressable, single data pin) ---------- */
 #define APP_STATUS_LED_ENABLE     1
 #define APP_STATUS_LED_GPIO       48
