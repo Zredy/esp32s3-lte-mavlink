@@ -212,7 +212,9 @@ test was skipped because no board was available, say so.
 │   ├── tailscale_link.c    MicroLink lifecycle, state monitor, VPN IP helpers
 │   ├── mavlink_bridge.c    TCP 5760 <-> UART1 transparent bridge
 │   ├── status_led.c        WS2812 status LED: state engine, renderer (optional)
-│   ├── status_led.h        status LED state enum and API
+│   ├── status_led.h        status LED API
+│   ├── status_led_logic.c  pure LED state model (host-testable, no ESP-IDF)
+│   ├── status_led_logic.h  LED state enum and model API
 │   ├── modem_modeswitch.h  start interface for the mode switch
 │   ├── tailscale_link.h    start/status/IP interface
 │   └── mavlink_bridge.h    bridge start interface
@@ -265,8 +267,10 @@ anything in the same area.
 - **Secrets stay out of tracked files.** `sdkconfig` holds the auth key;
   `sdkconfig.defaults` holds only defaults. The device keeps a machine key in
   NVS after first registration.
-- **Status LED is optional and fail-open.** Change LED state only through
-  `status_led_set()`. Never block on the LED or call the RMT driver from the
+- **Status LED is optional and fail-open.** Change link state only through
+  `status_led_set()` and GCS state only through `status_led_set_gcs()`. The
+  displayed color is derived in `main/status_led_logic.c`; put new LED rules
+  there so `tests/host/run.ps1` covers them. Never block on the LED or call the RMT driver from the
   bridge or Tailscale path. `APP_STATUS_LED_ENABLE 0` must keep building.
 - **App partition is 2 MB.** `partitions.csv` and the flash-size setting in
   `sdkconfig.defaults` are tuned for this image. Re-check size after adding
@@ -325,6 +329,11 @@ tailscale: state -> CONNECTED, VPN IP 100.x.y.z
 mavlink_tcp: UART1 ready: TX=GPIO17 RX=GPIO18 57600 8N1 (3-wire)
 mavlink_tcp: listening on 100.x.y.z:5760
 ```
+
+Host checks (no board needed):
+
+- `powershell -ExecutionPolicy Bypass -File tests\host\run.ps1` builds and runs
+  the pure logic tests with gcc in WSL. It must print `all passed`.
 
 Bench checks:
 

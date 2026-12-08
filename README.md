@@ -260,7 +260,7 @@ far the link has got, so you can diagnose it without a PC:
 | Purple pulse | Connecting to Tailscale |
 | Green solid | Tailscale up, no GCS connected |
 | Blue blink | QGroundControl connected, no heartbeat yet |
-| Blue solid | Autopilot heartbeats flowing |
+| Blue solid | Autopilot heartbeats flowing (back to blue blink after 3 s without one) |
 | Red fast blink | Fault (Tailscale auth/error, or static IP failed) |
 
 Settings are in `main/app_config.h`:

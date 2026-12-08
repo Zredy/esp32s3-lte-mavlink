@@ -184,7 +184,7 @@ static void serve_client(int fd, const struct sockaddr_in *peer)
     char peer_ip[16];
     esp_ip4addr_ntoa((const esp_ip4_addr_t *)&peer->sin_addr, peer_ip, sizeof(peer_ip));
     ESP_LOGI(TAG, "client connected from %s:%u", peer_ip, ntohs(peer->sin_port));
-    status_led_set(STATUS_LED_GCS_CONNECTED);
+    status_led_set_gcs(true, false);
 
     /* Drop anything the Pixhawk sent while nobody was connected. */
     uart_flush_input(MAVLINK_UART_PORT);
@@ -203,6 +203,8 @@ static void serve_client(int fd, const struct sockaddr_in *peer)
     bool logged_first = false;
     mavlink_stats_t mav = {0};
     bool mavlink_active = false;
+    uint64_t hb_seen = 0;
+    uint32_t last_hb_ms = 0;
     TickType_t last_status = xTaskGetTickCount();
     TickType_t last_client_rx = xTaskGetTickCount();
 
@@ -223,9 +225,13 @@ static void serve_client(int fd, const struct sockaddr_in *peer)
 
             mavlink_scan(&mav, buf, n);
             uart_to_tcp += n;
-            if (!mavlink_active && mav.heartbeats > 0) {
-                mavlink_active = true;
-                status_led_set(STATUS_LED_MAVLINK_ACTIVE);
+            if (mav.heartbeats != hb_seen) {
+                hb_seen = mav.heartbeats;
+                last_hb_ms = pdTICKS_TO_MS(xTaskGetTickCount());
+                if (!mavlink_active) {
+                    mavlink_active = true;
+                    status_led_set_gcs(true, true);
+                }
             }
 
             int sent = 0;
@@ -284,6 +290,11 @@ static void serve_client(int fd, const struct sockaddr_in *peer)
             break;
         }
 
+        if (mavlink_active && status_led_heartbeat_stale(last_hb_ms, pdTICKS_TO_MS(xTaskGetTickCount()))) {
+            mavlink_active = false;
+            status_led_set_gcs(true, false);
+        }
+
         /* QGC sends a heartbeat every second; silence means the link is dead. */
         if ((xTaskGetTickCount() - last_client_rx) > pdMS_TO_TICKS(15000)) {
             ESP_LOGW(TAG, "no QGC data for 15 s, closing client");
@@ -309,9 +320,7 @@ done:
                   "mavlink frames %llu, heartbeats %llu)",
              (unsigned long long)tcp_to_uart, (unsigned long long)uart_to_tcp,
              (unsigned long long)mav.frames, (unsigned long long)mav.heartbeats);
-    if (tailscale_link_is_up()) {
-        status_led_set(STATUS_LED_TS_UP);
-    }
+    status_led_set_gcs(false, false);
 }
 
 static int open_listener(uint32_t vpn_ip)

@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "modem_modeswitch.c" "tailscale_link.c" "mavlink_bridge.c" "status_led.c"
+    SRCS "main.c" "modem_modeswitch.c" "tailscale_link.c" "mavlink_bridge.c" "status_led.c" "status_led_logic.c"
     INCLUDE_DIRS "."
     REQUIRES
         esp_netif

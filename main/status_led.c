@@ -57,7 +57,7 @@ static const status_look_t s_looks[] = {
 static led_strip_handle_t s_strip;
 static TaskHandle_t s_task;
 static portMUX_TYPE s_state_lock = portMUX_INITIALIZER_UNLOCKED;
-static status_led_state_t s_state = STATUS_LED_BOOT;
+static status_led_model_t s_model;
 static uint8_t s_last_r, s_last_g, s_last_b;
 static bool s_refresh_failed;
 
@@ -97,7 +97,7 @@ static void render_task(void *arg)
         }
 
         portENTER_CRITICAL(&s_state_lock);
-        status_led_state_t state = s_state;
+        status_led_state_t state = status_led_model_resolve(&s_model);
         portEXIT_CRITICAL(&s_state_lock);
 
         const status_look_t *look = &s_looks[state];
@@ -127,6 +127,8 @@ static void render_task(void *arg)
 
 esp_err_t status_led_init(void)
 {
+    status_led_model_init(&s_model);
+
     led_strip_config_t strip_config = {
         .strip_gpio_num = APP_STATUS_LED_GPIO,
         .max_leds = 1,
@@ -163,14 +165,27 @@ esp_err_t status_led_init(void)
     return ESP_OK;
 }
 
-void status_led_set(status_led_state_t state)
+static void notify_render(void)
 {
-    portENTER_CRITICAL(&s_state_lock);
-    s_state = state;
-    portEXIT_CRITICAL(&s_state_lock);
     if (s_task != NULL) {
         xTaskNotifyGive(s_task);
     }
+}
+
+void status_led_set(status_led_state_t state)
+{
+    portENTER_CRITICAL(&s_state_lock);
+    status_led_model_set_link(&s_model, state);
+    portEXIT_CRITICAL(&s_state_lock);
+    notify_render();
+}
+
+void status_led_set_gcs(bool gcs, bool mavlink)
+{
+    portENTER_CRITICAL(&s_state_lock);
+    status_led_model_set_gcs(&s_model, gcs, mavlink);
+    portEXIT_CRITICAL(&s_state_lock);
+    notify_render();
 }
 
 #else
@@ -183,6 +198,12 @@ esp_err_t status_led_init(void)
 void status_led_set(status_led_state_t state)
 {
     (void)state;
+}
+
+void status_led_set_gcs(bool gcs, bool mavlink)
+{
+    (void)gcs;
+    (void)mavlink;
 }
 
 #endif /* APP_STATUS_LED_ENABLE */
