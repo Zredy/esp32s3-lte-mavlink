@@ -39,6 +39,7 @@
 #include "lwip/sockets.h"
 
 #include "mavlink_bridge.h"
+#include "status_led.h"
 #include "tailscale_link.h"
 #include "app_config.h"
 
@@ -183,6 +184,7 @@ static void serve_client(int fd, const struct sockaddr_in *peer)
     char peer_ip[16];
     esp_ip4addr_ntoa((const esp_ip4_addr_t *)&peer->sin_addr, peer_ip, sizeof(peer_ip));
     ESP_LOGI(TAG, "client connected from %s:%u", peer_ip, ntohs(peer->sin_port));
+    status_led_set(STATUS_LED_GCS_CONNECTED);
 
     /* Drop anything the Pixhawk sent while nobody was connected. */
     uart_flush_input(MAVLINK_UART_PORT);
@@ -200,6 +202,7 @@ static void serve_client(int fd, const struct sockaddr_in *peer)
     bool warned_no_uart = false;
     bool logged_first = false;
     mavlink_stats_t mav = {0};
+    bool mavlink_active = false;
     TickType_t last_status = xTaskGetTickCount();
     TickType_t last_client_rx = xTaskGetTickCount();
 
@@ -220,6 +223,10 @@ static void serve_client(int fd, const struct sockaddr_in *peer)
 
             mavlink_scan(&mav, buf, n);
             uart_to_tcp += n;
+            if (!mavlink_active && mav.heartbeats > 0) {
+                mavlink_active = true;
+                status_led_set(STATUS_LED_MAVLINK_ACTIVE);
+            }
 
             int sent = 0;
             while (sent < n) {
@@ -302,6 +309,9 @@ done:
                   "mavlink frames %llu, heartbeats %llu)",
              (unsigned long long)tcp_to_uart, (unsigned long long)uart_to_tcp,
              (unsigned long long)mav.frames, (unsigned long long)mav.heartbeats);
+    if (tailscale_link_is_up()) {
+        status_led_set(STATUS_LED_TS_UP);
+    }
 }
 
 static int open_listener(uint32_t vpn_ip)
