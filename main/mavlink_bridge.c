@@ -40,6 +40,7 @@
 
 #include "mavlink_bridge.h"
 #include "mavlink_stats.h"
+#include "mavlink_udp.h"
 #include "status_led.h"
 #include "tailscale_link.h"
 #include "app_config.h"
@@ -59,14 +60,16 @@ static const char *TAG = "mavlink_tcp";
 
 static bool s_uart_ready;
 
+#if APP_MAVLINK_TRANSPORT == APP_TRANSPORT_TCP
 static void ip_str(uint32_t host_order_ip, char *buf, size_t len)
 {
     /* esp_ip4addr_ntoa() expects network byte order. */
     esp_ip4_addr_t addr = { .addr = htonl(host_order_ip) };
     esp_ip4addr_ntoa(&addr, buf, (int)len);
 }
+#endif
 
-static esp_err_t uart_bridge_init(void)
+esp_err_t mavlink_uart_init(void)
 {
     if (s_uart_ready) {
         return ESP_OK;
@@ -118,6 +121,7 @@ static esp_err_t uart_bridge_init(void)
     return ESP_OK;
 }
 
+#if APP_MAVLINK_TRANSPORT == APP_TRANSPORT_TCP
 static void serve_client(int fd, const struct sockaddr_in *peer)
 {
     char peer_ip[16];
@@ -359,16 +363,21 @@ static void bridge_task(void *arg)
     }
 }
 
+#endif /* APP_MAVLINK_TRANSPORT == APP_TRANSPORT_TCP */
 esp_err_t mavlink_bridge_start(void)
 {
-    esp_err_t err = uart_bridge_init();
+    esp_err_t err = mavlink_uart_init();
     if (err != ESP_OK) {
         return err;
     }
 
+#if APP_MAVLINK_TRANSPORT == APP_TRANSPORT_UDP
+    return mavlink_udp_start();
+#else
     if (xTaskCreate(bridge_task, "mavlink_tcp", 8192, NULL, 4, NULL) != pdPASS) {
         ESP_LOGE(TAG, "failed to create bridge task");
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
+#endif
 }

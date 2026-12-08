@@ -13,6 +13,9 @@ extern "C" {
  */
 esp_err_t mavlink_bridge_start(void);
 
+/* Configures and installs UART1 for the autopilot. Shared by TCP and UDP. */
+esp_err_t mavlink_uart_init(void);
+
 #ifdef __cplusplus
 }
 #endif
